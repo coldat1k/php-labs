@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Практична №5 — AJAX & JSON (Варіант 3)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+    <h1>Блог статей (AJAX / JSON)</h1>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Живий пошук за заголовком статті...">
+    </div>
+
+    <div id="statusMessage" class="status-message"></div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Заголовок</th>
+                <th>Автор</th>
+                <th>Дата</th>
+            </tr>
+        </thead>
+        <tbody id="articlesContainer">
+            <!-- Завантажується асинхронно через AJAX -->
+        </tbody>
+    </table>
+
+    <div class="card">
+        <h2>Опублікувати статтю (без перезавантаження)</h2>
+        <form id="addArticleForm">
+            <div class="form-group">
+                <label for="title">Заголовок статті *</label>
+                <input type="text" id="title" required>
+            </div>
+            <div class="form-group">
+                <label for="author">Автор *</label>
+                <input type="text" id="author" required>
+            </div>
+            <div class="form-group">
+                <label for="published_at">Дата публікації *</label>
+                <input type="date" id="published_at" required>
+            </div>
+            <div class="form-group">
+                <label for="content">Текст статті *</label>
+                <textarea id="content" rows="4" required></textarea>
+            </div>
+            <button type="submit" class="btn">Опублікувати статтю</button>
+        </form>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
