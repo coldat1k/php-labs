@@ -1,7 +1,3 @@
--- PostgreSQL. База practicum4 створюється окремо (у pgAdmin або командою CREATE DATABASE practicum4 ENCODING 'UTF8';),
--- бо CREATE DATABASE не можна виконати разом із CREATE TABLE в одному вікні запитів.
--- Цей скрипт виконується в Query Tool, підключеному до бази practicum4.
-
 CREATE TABLE IF NOT EXISTS articles (
     id           INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     title        VARCHAR(255) NOT NULL,
