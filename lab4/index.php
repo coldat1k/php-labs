@@ -1,32 +1,30 @@
 <?php
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
+$pdo = require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/functions.php';
 
-require_once __DIR__ . '/db.php';
-$error = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $title = trim($_POST['title'] ?? '');
-    $content = trim($_POST['content'] ?? '');
-    $author = trim($_POST['author'] ?? '');
-    $published_at = $_POST['published_at'] ?? date('Y-m-d');
+$author = trim($_GET['author'] ?? '');
+$limitRaw = trim($_GET['limit'] ?? '');
 
-    if (empty($title) || empty($content) || empty($author)) {
-        $error = 'Усі поля є обов’язковими для заповнення!';
-    } else {
-        $stmt = $pdo->prepare("INSERT INTO articles (title, content, author, published_at) VALUES (:title, :content, :author, :published_at)");
-        $stmt->execute([
-            ':title' => $title,
-            ':content' => $content,
-            ':author' => $author,
-            ':published_at' => $published_at
-        ]);
-        header('Location: index.php');
-        exit;
+if ($author !== '') {
+    $articles = findByAuthor($pdo, $author);
+    $heading  = 'Статті автора: ' . $author;
+} elseif ($limitRaw !== '') {
+    $limit = filter_var($limitRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100]]);
+    if ($limit === false) {
+        $limit = 5;
     }
+    $articles = listRecent($pdo, $limit);
+    $heading  = 'Останні статті: ' . $limit;
+} else {
+    $articles = listAll($pdo);
+    $heading  = 'Усі статті';
 }
 
-$stmt = $pdo->query("SELECT * FROM articles ORDER BY published_at DESC");
-$articles = $stmt->fetchAll();
+$errors = [
+    'empty' => 'Усі поля є обов’язковими для заповнення.',
+    'date'  => 'Некоректна дата публікації.',
+];
+$error = $errors[$_GET['error'] ?? ''] ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="uk">
@@ -39,29 +37,46 @@ $articles = $stmt->fetchAll();
 <div class="container">
     <h1>Управління статтями (PDO / CRUD)</h1>
 
+    <form method="get" action="index.php" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+        <div class="form-group" style="margin:0">
+            <label for="f-author">За автором</label>
+            <input type="text" id="f-author" name="author" value="<?= htmlspecialchars($author) ?>">
+        </div>
+        <button type="submit" class="btn">Знайти</button>
+    </form>
+    <form method="get" action="index.php" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:10px;">
+        <div class="form-group" style="margin:0">
+            <label for="f-limit">Останні N статей</label>
+            <input type="number" id="f-limit" name="limit" min="1" max="100" value="5">
+        </div>
+        <button type="submit" class="btn">Показати</button>
+        <a href="index.php" class="btn btn-danger">Скинути</a>
+    </form>
+
+    <h2 style="margin-top:25px"><?= htmlspecialchars($heading) ?></h2>
     <table>
         <thead>
-            <tr>
-                <th>#</th>
-                <th>Заголовок</th>
-                <th>Автор</th>
-                <th>Дата</th>
-                <th>Дії</th>
-            </tr>
+            <tr><th>#</th><th>Заголовок</th><th>Автор</th><th>Дата</th><th>Дії</th></tr>
         </thead>
         <tbody>
             <?php foreach ($articles as $article): ?>
                 <tr>
-                    <td><?= htmlspecialchars($article['id']) ?></td>
+                    <td><?= (int) $article['id'] ?></td>
                     <td><strong><?= htmlspecialchars($article['title']) ?></strong></td>
                     <td><?= htmlspecialchars($article['author']) ?></td>
                     <td><?= htmlspecialchars($article['published_at']) ?></td>
                     <td class="actions">
-                        <a href="edit.php?id=<?= $article['id'] ?>" class="btn btn-sm">Редагувати</a>
-                        <a href="delete.php?id=<?= $article['id'] ?>" class="btn btn-sm btn-danger" onclick="return confirm('Видалити статтю?');">Видалити</a>
+                        <a href="edit.php?id=<?= (int) $article['id'] ?>" class="btn btn-sm">Редагувати</a>
+                        <form method="post" action="delete.php" onsubmit="return confirm('Видалити статтю?');">
+                            <input type="hidden" name="id" value="<?= (int) $article['id'] ?>">
+                            <button type="submit" class="btn btn-sm btn-danger">Видалити</button>
+                        </form>
                     </td>
                 </tr>
             <?php endforeach; ?>
+            <?php if (!$articles): ?>
+                <tr><td colspan="5">Нічого не знайдено.</td></tr>
+            <?php endif; ?>
         </tbody>
     </table>
 
@@ -70,7 +85,7 @@ $articles = $stmt->fetchAll();
         <?php if ($error): ?>
             <p style="color: red;"><?= htmlspecialchars($error) ?></p>
         <?php endif; ?>
-        <form method="post" action="index.php">
+        <form method="post" action="add.php">
             <div class="form-group">
                 <label for="title">Заголовок статті</label>
                 <input type="text" id="title" name="title" required>
